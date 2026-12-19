@@ -1,21 +1,302 @@
-{
-  "updated": "2026-12-19T08:00:00Z",
-  "sections": [
-    {
-      "title": "World",
-      "articles": [
-        { "title": "Sample world headline one", "url": "https://example.com/1", "summary": "Short one-line summary of the story." },
-        { "title": "Sample world headline two", "url": "https://example.com/2", "summary": "Another short summary." },
-        { "title": "Sample world headline three", "url": "https://example.com/3", "summary": "Another short summary." },
-        { "title": "Sample world headline four", "url": "https://example.com/4", "summary": "Another short summary." },
-        { "title": "Sample world headline five", "url": "https://example.com/5", "summary": "Shown after clicking See all." }
-      ]
-    },
-    {
-      "title": "Business",
-      "articles": [
-        { "title": "Sample business headline", "url": "https://example.com/6", "summary": "Short summary." }
-      ]
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>News Mafia — Daily Briefing</title>
+  <link rel="icon" href="logo.jpeg">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111111;
+      --muted: #555555;
+      --border: #e5e5e5;
+      --accent: #b91c1c;
+      --card-bg: #111111;
+      --card-text: #ffffff;
     }
-  ]
-}
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 56px;
+      font-family: Georgia, "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; }
+
+    header {
+      text-align: center;
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+
+    .logo {
+      display: block;
+      width: 100%;
+      max-width: 480px;
+      max-height: 110px;
+      object-fit: contain;
+      margin: 0 auto 10px;
+    }
+
+    .tagline {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .updated {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .newsletter {
+      background: var(--card-bg);
+      color: var(--card-text);
+      padding: 18px;
+      border-radius: 6px;
+      margin-bottom: 32px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .newsletter h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .newsletter p { margin: 0 0 12px; font-size: 0.92rem; color: #dddddd; }
+    .newsletter iframe { display: block; width: 100%; border: 0; background: transparent; }
+
+    .section { margin-bottom: 34px; }
+
+    .section-title {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 6px;
+      margin: 0 0 14px;
+    }
+
+    article { padding: 12px 0; border-bottom: 1px solid var(--border); }
+
+    article a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+    article a:hover { text-decoration: underline; }
+
+    article p {
+      margin: 6px 0 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .see-all-btn {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 7px 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--text);
+      cursor: pointer;
+    }
+    .see-all-btn:hover { background: var(--text); color: var(--bg); }
+
+    .empty {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="logo.jpeg" alt="News Mafia" class="logo">
+      <div class="tagline">All the headlines that matter. None of the noise.</div>
+      <div class="updated" id="updated">Loading latest briefing...</div>
+    </header>
+
+    <!-- Hidden automatically until you set BEEHIIV_FORM_ID below -->
+    <div class="newsletter" id="newsletter" hidden>
+      <h2>Get the 5-Minute Morning Brief</h2>
+      <p>One email. Every morning. No noise.</p>
+      <iframe id="beehiiv" data-test-id="beehiiv-embed" height="52" scrolling="no"></iframe>
+    </div>
+
+    <main id="feed"></main>
+  </div>
+
+  <script>
+    // ====== SETTINGS ======
+    const NEWS_URL = "news.json";   // where your headlines live (same folder as this file)
+    const BEEHIIV_FORM_ID = "";     // paste your real Beehiiv embed ID here, e.g. "a1b2c3d4-..."
+    const PREVIEW_LIMIT = 4;
+    // ======================
+
+    const feed = document.getElementById("feed");
+    const updatedEl = document.getElementById("updated");
+
+    // Newsletter: only show if a real ID is set
+    if (BEEHIIV_FORM_ID) {
+      document.getElementById("beehiiv").src =
+        "https://embeds.beehiiv.com/" + encodeURIComponent(BEEHIIV_FORM_ID) + "?slim=true";
+      document.getElementById("newsletter").hidden = false;
+    }
+
+    // Accepts several JSON shapes and turns them into:
+    // [{ title: "World", articles: [{ title, url, summary }] }]
+    function normalizeSections(data) {
+      if (!data) return [];
+
+      let root = data;
+      if (!Array.isArray(root) && Array.isArray(root.sections)) root = root.sections;
+      if (!Array.isArray(root) && Array.isArray(root.articles)) root = root.articles;
+
+      // Shape A: array of sections [{ title/name/category, articles/items/stories: [...] }]
+      if (Array.isArray(root) && root.length && (root[0].articles || root[0].items || root[0].stories)) {
+        return root.map(s => ({
+          title: s.title || s.name || s.category || "News",
+          articles: (s.articles || s.items || s.stories || []).map(normalizeArticle)
+        }));
+      }
+
+      // Shape B: flat array of articles with a category field
+      if (Array.isArray(root)) {
+        const map = {};
+        root.forEach(a => {
+          const cat = a.category || a.section || "Top Stories";
+          (map[cat] = map[cat] || []).push(normalizeArticle(a));
+        });
+        return Object.entries(map).map(([title, articles]) => ({ title, articles }));
+      }
+
+      // Shape C: object keyed by section name { World: [...], Tech: [...] }
+      return Object.entries(root)
+        .filter(([k, v]) => Array.isArray(v) && k !== "sections")
+        .map(([title, list]) => ({ title, articles: list.map(normalizeArticle) }));
+    }
+
+    function normalizeArticle(a) {
+      return {
+        title: a.title || a.headline || "Untitled",
+        url: a.url || a.link || "#",
+        summary: a.summary || a.description || a.snippet || ""
+      };
+    }
+
+    function safeUrl(u) {
+      try {
+        const parsed = new URL(u, location.href);
+        return (parsed.protocol === "http:" || parsed.protocol === "https:") ? parsed.href : "#";
+      } catch { return "#"; }
+    }
+
+    function renderArticle(a) {
+      const el = document.createElement("article");
+      const link = document.createElement("a");
+      link.href = safeUrl(a.url);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = a.title;
+      el.appendChild(link);
+      if (a.summary) {
+        const p = document.createElement("p");
+        p.textContent = a.summary;
+        el.appendChild(p);
+      }
+      return el;
+    }
+
+    function renderSection(section) {
+      const wrap = document.createElement("section");
+      wrap.className = "section";
+
+      const h = document.createElement("h2");
+      h.className = "section-title";
+      h.textContent = section.title;
+      wrap.appendChild(h);
+
+      const list = document.createElement("div");
+      wrap.appendChild(list);
+
+      let expanded = false;
+      const draw = () => {
+        list.innerHTML = "";
+        const items = expanded ? section.articles : section.articles.slice(0, PREVIEW_LIMIT);
+        items.forEach(a => list.appendChild(renderArticle(a)));
+      };
+      draw();
+
+      if (section.articles.length > PREVIEW_LIMIT) {
+        const btn = document.createElement("button");
+        btn.className = "see-all-btn";
+        btn.textContent = "See all (" + section.articles.length + ")";
+        btn.addEventListener("click", () => {
+          expanded = !expanded;
+          btn.textContent = expanded ? "Show less" : "See all (" + section.articles.length + ")";
+          draw();
+        });
+        wrap.appendChild(btn);
+      }
+      return wrap;
+    }
+
+    function showMessage(msg) {
+      feed.innerHTML = "";
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = msg;
+      feed.appendChild(p);
+    }
+
+    async function loadNews() {
+      try {
+        const res = await fetch(NEWS_URL + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        const sections = normalizeSections(data).filter(s => s.articles.length);
+        if (!sections.length) {
+          updatedEl.textContent = "No stories yet";
+          showMessage("No stories available right now. Check back soon.");
+          return;
+        }
+
+        feed.innerHTML = "";
+        sections.forEach(s => feed.appendChild(renderSection(s)));
+
+        const stamp = data.updated || data.updatedAt || data.date;
+        const d = stamp ? new Date(stamp) : new Date();
+        updatedEl.textContent = "Updated " + (isNaN(d) ? String(stamp) : d.toLocaleString([], {
+          dateStyle: "medium", timeStyle: "short"
+        }));
+      } catch (err) {
+        console.error("News load failed:", err);
+        updatedEl.textContent = "Couldn't load the briefing";
+        showMessage(
+          location.protocol === "file:"
+            ? "Browsers block loading news.json from a file. Run a local server (python -m http.server) or upload the site."
+            : "Couldn't load " + NEWS_URL + ". Make sure the file exists next to index.html."
+        );
+      }
+    }
+
+    loadNews();
+  </script>
+</body>
+</html>
