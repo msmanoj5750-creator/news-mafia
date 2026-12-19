@@ -16,7 +16,9 @@
       --card-text: #ffffff;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -27,7 +29,10 @@
       line-height: 1.45;
     }
 
-    .container { max-width: 720px; margin: 0 auto; }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
 
     header {
       text-align: center;
@@ -67,11 +72,27 @@
       font-family: system-ui, -apple-system, sans-serif;
     }
 
-    .newsletter h2 { margin: 0 0 6px; font-size: 1.15rem; }
-    .newsletter p { margin: 0 0 12px; font-size: 0.92rem; color: #dddddd; }
-    .newsletter iframe { display: block; width: 100%; border: 0; background: transparent; }
+    .newsletter h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+    }
 
-    .section { margin-bottom: 34px; }
+    .newsletter p {
+      margin: 0 0 12px;
+      font-size: 0.92rem;
+      color: #dddddd;
+    }
+
+    .newsletter iframe {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: transparent;
+    }
+
+    .section {
+      margin-bottom: 34px;
+    }
 
     .section-title {
       font-family: system-ui, -apple-system, sans-serif;
@@ -85,7 +106,10 @@
       margin: 0 0 14px;
     }
 
-    article { padding: 12px 0; border-bottom: 1px solid var(--border); }
+    article {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
 
     article a {
       color: var(--text);
@@ -93,7 +117,10 @@
       font-size: 1.12rem;
       font-weight: 700;
     }
-    article a:hover { text-decoration: underline; }
+
+    article a:hover {
+      text-decoration: underline;
+    }
 
     article p {
       margin: 6px 0 0;
@@ -114,7 +141,11 @@
       border: 1px solid var(--text);
       cursor: pointer;
     }
-    .see-all-btn:hover { background: var(--text); color: var(--bg); }
+
+    .see-all-btn:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
 
     .empty {
       font-family: system-ui, -apple-system, sans-serif;
@@ -131,168 +162,133 @@
       <div class="updated" id="updated">Loading latest briefing...</div>
     </header>
 
-    <!-- Hidden automatically until you set BEEHIIV_FORM_ID below -->
-    <div class="newsletter" id="newsletter" hidden>
+    <div class="newsletter">
       <h2>Get the 5-Minute Morning Brief</h2>
-      <p>One email. Every morning. No noise.</p>
-      <iframe id="beehiiv" data-test-id="beehiiv-embed" height="52" scrolling="no"></iframe>
+      <p>Replace YOUR-FORM-ID below with your live Beehiiv embed ID.</p>
+      <iframe
+        src="https://embeds.beehiiv.com/YOUR-FORM-ID?slim=true"
+        data-test-id="beehiiv-embed"
+        height="52"
+        scrolling="no">
+      </iframe>
     </div>
 
     <main id="feed"></main>
   </div>
 
   <script>
-    // ====== SETTINGS ======
-    const NEWS_URL = "news.json";   // where your headlines live (same folder as this file)
-    const BEEHIIV_FORM_ID = "";     // paste your real Beehiiv embed ID here, e.g. "a1b2c3d4-..."
     const PREVIEW_LIMIT = 4;
-    // ======================
 
-    const feed = document.getElementById("feed");
-    const updatedEl = document.getElementById("updated");
-
-    // Newsletter: only show if a real ID is set
-    if (BEEHIIV_FORM_ID) {
-      document.getElementById("beehiiv").src =
-        "https://embeds.beehiiv.com/" + encodeURIComponent(BEEHIIV_FORM_ID) + "?slim=true";
-      document.getElementById("newsletter").hidden = false;
-    }
-
-    // Accepts several JSON shapes and turns them into:
-    // [{ title: "World", articles: [{ title, url, summary }] }]
     function normalizeSections(data) {
-      if (!data) return [];
+      let sections = [];
 
-      let root = data;
-      if (!Array.isArray(root) && Array.isArray(root.sections)) root = root.sections;
-      if (!Array.isArray(root) && Array.isArray(root.articles)) root = root.articles;
-
-      // Shape A: array of sections [{ title/name/category, articles/items/stories: [...] }]
-      if (Array.isArray(root) && root.length && (root[0].articles || root[0].items || root[0].stories)) {
-        return root.map(s => ({
-          title: s.title || s.name || s.category || "News",
-          articles: (s.articles || s.items || s.stories || []).map(normalizeArticle)
+      if (Array.isArray(data.sections)) {
+        sections = data.sections.map((sec) => ({
+          name: sec.name || sec.category || "Briefing",
+          items: Array.isArray(sec.items) ? sec.items : []
         }));
+      } else if (data.categories && typeof data.categories === "object") {
+        sections = Object.entries(data.categories).map(([name, items]) => ({
+          name,
+          items: Array.isArray(items) ? items : []
+        }));
+      } else {
+        sections = Object.entries(data)
+          .filter(([key, val]) => key !== "updated_at" && key !== "last_updated" && Array.isArray(val))
+          .map(([name, items]) => ({ name, items }));
       }
 
-      // Shape B: flat array of articles with a category field
-      if (Array.isArray(root)) {
-        const map = {};
-        root.forEach(a => {
-          const cat = a.category || a.section || "Top Stories";
-          (map[cat] = map[cat] || []).push(normalizeArticle(a));
-        });
-        return Object.entries(map).map(([title, articles]) => ({ title, articles }));
+      const priority = ["italy", "world"];
+      sections.sort((a, b) => {
+        const aIdx = priority.indexOf(a.name.trim().toLowerCase());
+        const bIdx = priority.indexOf(b.name.trim().toLowerCase());
+        if (aIdx === -1 && bIdx === -1) return 0;
+        if (aIdx === -1) return 1;
+        if (bIdx === -1) return -1;
+        return aIdx - bIdx;
+      });
+
+      return sections;
+    }
+
+    function renderCategory(sectionEl, categoryName, items) {
+      const heading = document.createElement("h2");
+      heading.className = "section-title";
+      heading.textContent = categoryName;
+      sectionEl.appendChild(heading);
+
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No headlines in this edition.";
+        sectionEl.appendChild(empty);
+        return;
       }
-
-      // Shape C: object keyed by section name { World: [...], Tech: [...] }
-      return Object.entries(root)
-        .filter(([k, v]) => Array.isArray(v) && k !== "sections")
-        .map(([title, list]) => ({ title, articles: list.map(normalizeArticle) }));
-    }
-
-    function normalizeArticle(a) {
-      return {
-        title: a.title || a.headline || "Untitled",
-        url: a.url || a.link || "#",
-        summary: a.summary || a.description || a.snippet || ""
-      };
-    }
-
-    function safeUrl(u) {
-      try {
-        const parsed = new URL(u, location.href);
-        return (parsed.protocol === "http:" || parsed.protocol === "https:") ? parsed.href : "#";
-      } catch { return "#"; }
-    }
-
-    function renderArticle(a) {
-      const el = document.createElement("article");
-      const link = document.createElement("a");
-      link.href = safeUrl(a.url);
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = a.title;
-      el.appendChild(link);
-      if (a.summary) {
-        const p = document.createElement("p");
-        p.textContent = a.summary;
-        el.appendChild(p);
-      }
-      return el;
-    }
-
-    function renderSection(section) {
-      const wrap = document.createElement("section");
-      wrap.className = "section";
-
-      const h = document.createElement("h2");
-      h.className = "section-title";
-      h.textContent = section.title;
-      wrap.appendChild(h);
 
       const list = document.createElement("div");
-      wrap.appendChild(list);
+      let isExpanded = false;
 
-      let expanded = false;
-      const draw = () => {
+      function drawItems() {
         list.innerHTML = "";
-        const items = expanded ? section.articles : section.articles.slice(0, PREVIEW_LIMIT);
-        items.forEach(a => list.appendChild(renderArticle(a)));
-      };
-      draw();
+        const visibleItems = isExpanded ? items : items.slice(0, PREVIEW_LIMIT);
 
-      if (section.articles.length > PREVIEW_LIMIT) {
-        const btn = document.createElement("button");
-        btn.className = "see-all-btn";
-        btn.textContent = "See all (" + section.articles.length + ")";
-        btn.addEventListener("click", () => {
-          expanded = !expanded;
-          btn.textContent = expanded ? "Show less" : "See all (" + section.articles.length + ")";
-          draw();
+        visibleItems.forEach((item) => {
+          const article = document.createElement("article");
+          const title = item.title || "Untitled";
+          const url = item.url || item.link || "#";
+          const summary = item.summary || item.description || "";
+
+          article.innerHTML = `
+            <a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>
+            ${summary ? `<p>${summary}</p>` : ""}
+          `;
+          list.appendChild(article);
         });
-        wrap.appendChild(btn);
       }
-      return wrap;
-    }
 
-    function showMessage(msg) {
-      feed.innerHTML = "";
-      const p = document.createElement("p");
-      p.className = "empty";
-      p.textContent = msg;
-      feed.appendChild(p);
+      drawItems();
+      sectionEl.appendChild(list);
+
+      if (items.length > PREVIEW_LIMIT) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "see-all-btn";
+        btn.textContent = `See all (${items.length})`;
+
+        btn.addEventListener("click", () => {
+          isExpanded = !isExpanded;
+          drawItems();
+          btn.textContent = isExpanded ? "Show less" : `See all (${items.length})`;
+        });
+
+        sectionEl.appendChild(btn);
+      }
     }
 
     async function loadNews() {
+      const updatedEl = document.getElementById("updated");
+      const feedEl = document.getElementById("feed");
+
       try {
-        const res = await fetch(NEWS_URL + "?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        const res = await fetch(`news.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
-        const sections = normalizeSections(data).filter(s => s.articles.length);
-        if (!sections.length) {
-          updatedEl.textContent = "No stories yet";
-          showMessage("No stories available right now. Check back soon.");
-          return;
-        }
+        const stamp = data.updated_at || data.last_updated || data.updated;
+        updatedEl.textContent = stamp ? `Last updated: ${stamp}` : "Latest briefing loaded";
 
-        feed.innerHTML = "";
-        sections.forEach(s => feed.appendChild(renderSection(s)));
+        const sections = normalizeSections(data);
+        feedEl.innerHTML = "";
 
-        const stamp = data.updated || data.updatedAt || data.date;
-        const d = stamp ? new Date(stamp) : new Date();
-        updatedEl.textContent = "Updated " + (isNaN(d) ? String(stamp) : d.toLocaleString([], {
-          dateStyle: "medium", timeStyle: "short"
-        }));
+        sections.forEach((sec) => {
+          const sectionEl = document.createElement("section");
+          sectionEl.className = "section";
+          renderCategory(sectionEl, sec.name, sec.items);
+          feedEl.appendChild(sectionEl);
+        });
       } catch (err) {
-        console.error("News load failed:", err);
-        updatedEl.textContent = "Couldn't load the briefing";
-        showMessage(
-          location.protocol === "file:"
-            ? "Browsers block loading news.json from a file. Run a local server (python -m http.server) or upload the site."
-            : "Couldn't load " + NEWS_URL + ". Make sure the file exists next to index.html."
-        );
+        updatedEl.textContent = "Unable to load latest briefing.";
+        feedEl.innerHTML = `<p class="empty">Check <code>news.json</code> (${err.message}).</p>`;
       }
     }
 
