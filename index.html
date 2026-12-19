@@ -1,182 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>News Mafia — Daily Briefing</title>
-  <link rel="icon" href="logo.jpeg">
-  <style>
-    :root {
-      --bg: #ffffff;
-      --text: #111111;
-      --muted: #555555;
-      --border: #e5e5e5;
-      --accent: #b91c1c;
-      --card-bg: #111111;
-      --card-text: #ffffff;
+{
+  "updated": "2026-12-19T08:00:00Z",
+  "sections": [
+    {
+      "title": "World",
+      "articles": [
+        { "title": "Sample world headline one", "url": "https://example.com/1", "summary": "Short one-line summary of the story." },
+        { "title": "Sample world headline two", "url": "https://example.com/2", "summary": "Another short summary." },
+        { "title": "Sample world headline three", "url": "https://example.com/3", "summary": "Another short summary." },
+        { "title": "Sample world headline four", "url": "https://example.com/4", "summary": "Another short summary." },
+        { "title": "Sample world headline five", "url": "https://example.com/5", "summary": "Shown after clicking See all." }
+      ]
+    },
+    {
+      "title": "Business",
+      "articles": [
+        { "title": "Sample business headline", "url": "https://example.com/6", "summary": "Short summary." }
+      ]
     }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      padding: 24px 16px 56px;
-      font-family: Georgia, "Times New Roman", serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-    }
-
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-    }
-
-    header {
-      text-align: center;
-      border-bottom: 2px solid var(--text);
-      padding-bottom: 18px;
-      margin-bottom: 24px;
-    }
-
-    .logo {
-      display: block;
-      width: 100%;
-      max-width: 480px;
-      max-height: 110px;
-      object-fit: contain;
-      margin: 0 auto 10px;
-    }
-
-    .tagline {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 1rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .updated {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .newsletter {
-      background: var(--card-bg);
-      color: var(--card-text);
-      padding: 18px;
-      border-radius: 6px;
-      margin-bottom: 32px;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-
-    .newsletter h2 {
-      margin: 0 0 6px;
-      font-size: 1.15rem;
-    }
-
-    .newsletter p {
-      margin: 0 0 12px;
-      font-size: 0.92rem;
-      color: #dddddd;
-    }
-
-    .newsletter iframe {
-      display: block;
-      width: 100%;
-      border: 0;
-      background: transparent;
-    }
-
-    .section {
-      margin-bottom: 34px;
-    }
-
-    .section-title {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.95rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
-      border-bottom: 2px solid var(--accent);
-      padding-bottom: 6px;
-      margin: 0 0 14px;
-    }
-
-    article {
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    article a {
-      color: var(--text);
-      text-decoration: none;
-      font-size: 1.12rem;
-      font-weight: 700;
-    }
-
-    article a:hover {
-      text-decoration: underline;
-    }
-
-    article p {
-      margin: 6px 0 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-
-    .see-all-btn {
-      display: inline-block;
-      margin-top: 12px;
-      padding: 7px 14px;
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text);
-      cursor: pointer;
-    }
-
-    .see-all-btn:hover {
-      background: var(--text);
-      color: var(--bg);
-    }
-
-    .empty {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <img src="logo.jpeg" alt="News Mafia" class="logo">
-      <div class="tagline">All the headlines that matter. None of the noise.</div>
-      <div class="updated" id="updated">Loading latest briefing...</div>
-    </header>
-
-    <div class="newsletter">
-      <h2>Get the 5-Minute Morning Brief</h2>
-      <p>Replace YOUR-FORM-ID below with your live Beehiiv embed ID.</p>
-      <iframe
-        src="https://embeds.beehiiv.com/YOUR-FORM-ID?slim=true"
-        data-test-id="beehiiv-embed"
-        height="52"
-        scrolling="no">
-      </iframe>
-    </div>
-
-    <main id="feed"></main>
-  </div>
-
-  <script>
-    const PREVIEW_LIMIT = 4;
-
-    function normalizeSections(data) {
+  ]
+}
