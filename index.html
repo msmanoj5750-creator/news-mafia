@@ -42,11 +42,12 @@
     }
 
     .logo {
-      max-width: 280px;
-      width: 100%;
-      height: auto;
       display: block;
-      margin: 0 auto 8px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 110px;
+      object-fit: contain;
+      margin: 0 auto 10px;
     }
 
     .tagline {
@@ -206,80 +207,4 @@
 
       if (!items.length) {
         const empty = document.createElement("div");
-        empty.className = "empty";
-        empty.textContent = "No headlines in this edition.";
-        sectionEl.appendChild(empty);
-        return;
-      }
-
-      const list = document.createElement("div");
-      let isExpanded = false;
-
-      function drawItems() {
-        list.innerHTML = "";
-        const visibleItems = isExpanded ? items : items.slice(0, PREVIEW_LIMIT);
-
-        visibleItems.forEach((item) => {
-          const article = document.createElement("article");
-          const title = item.title || "Untitled";
-          const url = item.url || item.link || "#";
-          const summary = item.summary || item.description || "";
-
-          article.innerHTML = `
-            <a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>
-            ${summary ? `<p>${summary}</p>` : ""}
-          `;
-          list.appendChild(article);
-        });
-      }
-
-      drawItems();
-      sectionEl.appendChild(list);
-
-      if (items.length > PREVIEW_LIMIT) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "see-all-btn";
-        btn.textContent = `See all (${items.length})`;
-
-        btn.addEventListener("click", () => {
-          isExpanded = !isExpanded;
-          drawItems();
-          btn.textContent = isExpanded ? "Show less" : `See all (${items.length})`;
-        });
-
-        sectionEl.appendChild(btn);
-      }
-    }
-
-    async function loadNews() {
-      const updatedEl = document.getElementById("updated");
-      const feedEl = document.getElementById("feed");
-
-      try {
-        const res = await fetch(`news.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-
-        const stamp = data.updated_at || data.last_updated || data.updated;
-        updatedEl.textContent = stamp ? `Last updated: ${stamp}` : "Latest briefing loaded";
-
-        const sections = normalizeSections(data);
-        feedEl.innerHTML = "";
-
-        sections.forEach((sec) => {
-          const sectionEl = document.createElement("section");
-          sectionEl.className = "section";
-          renderCategory(sectionEl, sec.name, sec.items);
-          feedEl.appendChild(sectionEl);
-        });
-      } catch (err) {
-        updatedEl.textContent = "Unable to load latest briefing.";
-        feedEl.innerHTML = `<p class="empty">Check <code>news.json</code> (${err.message}).</p>`;
-      }
-    }
-
-    loadNews();
-  </script>
-</body>
-</html>
+        empty.
